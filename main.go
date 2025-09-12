@@ -49,6 +49,7 @@ func createHabitHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	newHabit.Id = uuid.New().String()
+	newHabit.StartDate = time.Now()
 	habits = append(habits, newHabit)
 
 	w.Header().Set("Content-Type", "application/json")
@@ -56,7 +57,7 @@ func createHabitHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(newHabit)
 }
 
-func getHabitById(w http.ResponseWriter, r *http.Request) {
+func getHabitByIdHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	vars := mux.Vars(r)
 	id := vars["id"]
@@ -71,23 +72,61 @@ func getHabitById(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "Habit not found", http.StatusNotFound)
 }
 
-func habitsHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodGet {
-		getHabitsHandler(w, r)
-	} else if r.Method == http.MethodPost {
-		createHabitHandler(w, r)
-	} else {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+func updateHabitHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	vars := mux.Vars(r)
+	id := vars["id"]
+
+	for i := range habits {
+		if habits[i].Id == id {
+			var updatedHabit Habit
+			err := json.NewDecoder(r.Body).Decode(&updatedHabit)
+			if err != nil {
+				http.Error(w, "Invalid input", http.StatusBadRequest)
+				return
+			}
+			if updatedHabit.Name != "" {
+				habits[i].Name = updatedHabit.Name
+			}
+			if updatedHabit.Description != "" {
+				habits[i].Description = updatedHabit.Description
+			}
+			if updatedHabit.Frequency != "" {
+				habits[i].Frequency = updatedHabit.Frequency
+			}
+
+			json.NewEncoder(w).Encode(habits[i])
+			return
+		}
 	}
+	http.Error(w, "Habit not found", http.StatusNotFound)
+}
+
+func deleteHabitHandler(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	id := vars["id"]
+
+	for i, habit := range habits {
+		if habit.Id == id {
+			habits = append(habits[:i], habits[i+1:]...)
+
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+	}
+	http.Error(w, "Habit not found", http.StatusNotFound)
 }
 
 func main() {
-	http.HandleFunc("/", homeHandler)
-	http.HandleFunc("/habits", habitsHandler)
+	r := mux.NewRouter()
+
+	r.HandleFunc("/", homeHandler).Methods("GET")
+	r.HandleFunc("/habits", getHabitsHandler).Methods("GET")
+	r.HandleFunc("/habits", createHabitHandler).Methods("POST")
+	r.HandleFunc("/habits/{id}", getHabitByIdHandler).Methods("GET")
+	r.HandleFunc("/habits/{id}", updateHabitHandler).Methods("PATCH")
+	r.HandleFunc("/habits/{id}", deleteHabitHandler).Methods("DELETE")
 
 	fmt.Println("Server running at http://localhost:8080")
-	err := http.ListenAndServe(":8080", nil)
-	if err != nil {
-		fmt.Println("Error starting server:", err)
-	}
+	http.ListenAndServe(":8080", r)
 }

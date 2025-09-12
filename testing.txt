@@ -1,1 +1,9 @@
-curl -X POST http://localhost:8080/habits -H "Content-Type: application/json" -d '{"name": "Drink water"}'
+curl -X POST http://localhost:8080/habits -H "Content-Type: application/json" -d '{"name": "Read", "desciption":"Read any book for at least 30 min each day", "frequency":"Daily"}'
+
+curl -X PATCH http://localhost:8080/habits/a7b33841-f512-488f-8f74-75d93d14239d \
+     -H "Content-Type: application/json" \
+     -d '{
+           "frequency": "test"
+         }'
+
+curl -X DELETE http://localhost:8080/habits/e826715c-eb49-4c20-b2e2-0657a79aa31e
